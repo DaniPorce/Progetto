@@ -1,23 +1,26 @@
 {
-  "name": "prjdef",
-  "version": "1.0.0",
-  "description": "Progetto Prog Web",
+  "name": "movie-request-manager",
+  "version": "2.0.0",
+  "description": "Gestione delle richieste di film",
   "main": "server.js",
   "dependencies": {
-    "bcrypt": "^5.0.1",
-    "brcypt": "^1.0.1",
-    "express": "^4.17.1",
-    "express-session": "^1.17.2",
-    "morgan": "^1.10.0",
-    "node": "^16.4.0",
-    "passport": "^0.4.1",
-    "passport-local": "^1.0.0",
-    "sqlite3": "^5.0.2"
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^12.11.1",
+    "express": "^5.1.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.1.0",
+    "morgan": "^1.10.1",
+    "passport": "^0.7.0",
+    "passport-local": "^1.0.0"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check dao.js"
   },
   "author": "Daniele Porcelli",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
 }

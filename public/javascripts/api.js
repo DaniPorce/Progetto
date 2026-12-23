@@ -50,8 +50,7 @@ class Api{
     }
 
     static userLogin = async(username, password)=>{
-        //console.log("Api userLogin")
-        let response = await fetch('api/adminLogin', {
+        let response = await fetch('api/userLogin', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

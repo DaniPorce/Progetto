@@ -1,240 +1,136 @@
-'use strict'
+'use strict';
 
-const { response } = require('express');
+const Database = require('better-sqlite3');
 const bcrypt = require('bcrypt');
-// DAO (Data Access Object) module for accessing users and requests
-const sqlite = require('sqlite3');
-const db = new sqlite.Database('project.db', (err)=>{
-    
-    if(err) throw err;
-    else console.log("Connected to DB");
-    //Query per verificare il DB
-    
-    /*const sql = 'SELECT * FROM richieste';
-        db.all(sql, (err, rows) => {
-          if (err) {
-            reject(err);
-            return;
-          } 
 
-          const courses = rows.map((e) => (
-            {
-                citta: e.citta, 
-                via: e.via, 
-                descrizione: e.descrizione, 
-                stato: e.stato
-              }
-          ));
-              console.log(courses);
-        });*/
+class Dao {
+  constructor(dbPath) {
+    this.db = new Database(dbPath);
+  }
 
-});
+  initialize() {
+    this.db.pragma('foreign_keys = ON');
+    this.db.exec(`CREATE TABLE IF NOT EXISTS admin (
+      nome TEXT NOT NULL UNIQUE,
+      id INTEGER PRIMARY KEY NOT NULL
+    )`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS utenti (
+      nome TEXT NOT NULL,
+      cognome TEXT NOT NULL,
+      email TEXT PRIMARY KEY NOT NULL,
+      password TEXT NOT NULL
+    )`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS richieste (
+      citta TEXT NOT NULL,
+      via TEXT NOT NULL,
+      descrizione TEXT NOT NULL,
+      stato TEXT NOT NULL,
+      PRIMARY KEY (citta, via)
+    )`);
 
-/* Get all requests, for index only */
+    const columns = this.db.prepare('PRAGMA table_info(richieste)').all();
+    if (!columns.some((column) => column.name === 'user_email')) {
+      this.db.exec('ALTER TABLE richieste ADD COLUMN user_email TEXT');
+    }
+  }
 
-exports.getRequests = function(){
-    return new Promise((resolve, reject) => {
-        const sql = "SELECT * FROM richieste";
-        db.all(sql, (err, rows) => {
-          if (err) {
-            reject(err);
-            return;
-          }
-    
-          const courses = rows.map((e) => (
-              {
-                  citta: e.citta, 
-                  via: e.via, 
-                  descrizione: e.descrizione, 
-                  stato: e.stato
-                }
-            ));
-            //console.log(courses);
-          resolve(courses.reverse());
-        });
-      });
+  run(sql, params = []) {
+    return this.db.prepare(sql).run(params);
+  }
+
+  get(sql, params = []) {
+    return this.db.prepare(sql).get(params);
+  }
+
+  all(sql, params = []) {
+    return this.db.prepare(sql).all(params);
+  }
+
+  close() {
+    this.db.close();
+  }
+
+  getRequests() {
+    return this.all('SELECT citta, via, descrizione, stato FROM richieste ORDER BY rowid DESC');
+  }
+
+  getIndexRequests() {
+    return this.all(
+      "SELECT citta, via, descrizione, stato FROM richieste WHERE stato = 'Soddisfatta' ORDER BY rowid DESC",
+    );
+  }
+
+  getAdminRequests() {
+    return this.getRequests();
+  }
+
+  getIndexSearchRequest({ citta, via }) {
+    return this.all(
+      'SELECT citta, via, descrizione, stato FROM richieste WHERE citta = ? AND via = ?',
+      [citta, via],
+    );
+  }
+
+  createRequest({ citta, via, descrizione, stato = 'Pendente', userEmail }) {
+    return this.run(
+      'INSERT INTO richieste (citta, via, descrizione, stato, user_email) VALUES (?, ?, ?, ?, ?)',
+      [citta, via, descrizione, stato, userEmail],
+    );
+  }
+
+  updateRequest({ citta, via, stato }) {
+    if (!['Pendente', 'Soddisfatta', 'Rifiutata'].includes(stato)) {
+      throw new Error('Stato non valido');
+    }
+    return this.run(
+      'UPDATE richieste SET stato = ? WHERE citta = ? AND via = ?',
+      [stato, citta, via],
+    );
+  }
+
+  getAdmin(nome, id) {
+    const admin = this.get(
+      'SELECT nome, id FROM admin WHERE nome = ? AND id = ?',
+      [nome, id],
+    );
+    return admin ? { nome: admin.nome, role: 'admin' } : null;
+  }
+
+  async getUser(email, password) {
+    const user = this.get(
+      'SELECT nome, cognome, email, password FROM utenti WHERE email = ?',
+      [email],
+    );
+    if (!user) return null;
+
+    let valid = false;
+    if (user.password.startsWith('$2')) {
+      valid = await bcrypt.compare(password, user.password);
+    } else {
+      valid = password === user.password;
+      if (valid) {
+        this.run('UPDATE utenti SET password = ? WHERE email = ?', [
+          await bcrypt.hash(password, 12),
+          email,
+        ]);
+      }
+    }
+    if (!valid) return null;
+
+    return { nome: user.nome, cognome: user.cognome, email: user.email, role: 'user' };
+  }
+
+  async createUser({ nome, cognome, email, psw }) {
+    const password = await bcrypt.hash(psw, 12);
+    this.run(
+      'INSERT INTO utenti (nome, cognome, email, password) VALUES (?, ?, ?, ?)',
+      [nome, cognome, email, password],
+    );
+  }
+
+  getAdminById(nome) {
+    return this.get('SELECT nome, id FROM admin WHERE nome = ?', [nome]);
+  }
 }
 
-exports.getIndexRequests = function(){
-  return new Promise((resolve, reject) => {
-      const sql = "SELECT * FROM richieste WHERE stato = 'Soddisfatta'";
-      db.all(sql, (err, rows) => {
-        if (err) {
-          reject(err);
-          return;
-        }
-  
-        const courses = rows.map((e) => (
-            {
-                citta: e.film, 
-                via: e.regia, 
-                descrizione: e.genere, 
-                stato: e.stato
-              }
-          ));
-          //console.log(courses);
-        resolve(courses.reverse());
-      });
-    });
-}
-
-exports.getAdminRequests = function(){
-  return new Promise((resolve, reject) => {
-      const sql = "SELECT * FROM richieste";
-      db.all(sql, (err, rows) => {
-        if (err) {
-          reject(err);
-          return;
-        }
-  
-        const courses = rows.map((e) => (
-            {
-                citta: e.film, 
-                via: e.regia, 
-                descrizione: e.genere, 
-                stato: e.stato
-              }
-          ));
-          //console.log(courses);
-        resolve(courses.reverse());
-      });
-    });
-}
-
-exports.getIndexSearchRequest = function(elements){
-    return new Promise((resolve, reject) => {
-        const sql = "SELECT citta, via, descrizione, stato FROM richieste WHERE (citta=? AND via=?);";
-        
-        db.all(sql, [elements.citta, elements.via], (err, rows) => {
-          //console.log(sql);
-          if (err) {
-            reject(err);
-            return;
-          }
-    
-          const selectedItems = rows.map((e) => (
-              {
-                  citta: e.film, 
-                  via: e.regia, 
-                  descrizione: e.genere, 
-                  stato: e.stato
-                }
-            ));
-            //console.log(selectedItems);
-          resolve(selectedItems);
-        });
-    })
-}
-
-exports.userPostRequest = function(bodyParams){
-  return new Promise((resolve, reject) => {
-    const sql = "INSERT INTO richieste (citta, via, descrizione, stato) VALUES (?, ?, ?, ?);";
-    db.run(sql, [bodyParams.citta, bodyParams.via, bodyParams.descrizione, bodyParams.stato], (err) => {
-      if (err) {
-        //console.log("ERR --> "+err);
-        reject(err);
-        return;
-      }
-      resolve();
-    });
-  })
-}
-
-exports.comuneUpdateRequest = function(bodyParams){
-  return new Promise((resolve, reject) => {
-    const sql = "UPDATE richieste SET stato=? WHERE citta=? AND via=?;";
-    db.run(sql, [bodyParams.stato, bodyParams.citta, bodyParams.via], (err) => {
-      if (err) {
-        //console.log("ERR --> "+err);
-        reject(err);
-        return;
-      }
-      resolve();
-    });
-  })
-}
-
-exports.getAdmin = function(nome, adminId){
-  return new Promise((resolve, reject) => {
-    //sql da gestire tramite query parametrica
-    const sql = "SELECT * FROM admin WHERE (nome = ? AND id =?);";
-    db.get(sql, [nome , adminId],(err, row) => {
-      //console.log(sql)
-      if (err) {
-        //console.log("ERR --> "+err);
-        reject(err);
-      }
-      else if(row == undefined){
-        resolve({error:'User not found'});
-      }
-      else{
-        //console.log(row.città)
-        const admin = {nome: row.nome};
-        //console.log("DAO "+admin.nome);
-        let check = false;
-        //if(bcrypt.compareSync(adminId, row.adminId)){
-          check = true;
-        //}
-        resolve({admin, check})
-      }
-    });
-  })
-}
-
-exports.getUser = function(username, password){
-  return new Promise((resolve, reject) => {
-    //console.log(username + " dao "+password)
-    //sql da gestire tramite query parametrica
-    const sql = "SELECT * FROM utenti WHERE (email = ? AND password =?);";
-    db.get(sql, [username , password],(err, row) => {
-      //console.log(sql)
-      if (err) {
-        //console.log("ERR --> "+err);
-        reject(err);
-      }
-      else if(row == undefined){
-        resolve({error:'User not found'});
-      }
-      else{
-        //console.log(row.città)
-        const admin = {nome: row.nome};
-        //console.log("DAO "+comune);
-        let check = false;
-        //if(bcrypt.compareSync(adminId, row.adminId)){
-          check = true;
-        //}
-        resolve({admin, check})
-      }
-    });
-  })
-}
-
-exports.getAdminById = function(adminId){
-  return new Promise((resolve, reject) => {
-    const sql = 'SELECT * FROM admin WHERE id = ?';
-    db.get(sql, [adminId], (err, row) => {
-        if (err) 
-            reject(err);
-        else if (row === undefined)
-            resolve({error: 'User not found.'});
-        else {
-            const user = {id: row.id, citta:row.citta};
-            resolve(user);
-        }
-    });
-});
-};
-
-exports.newuser = function(userParams){
-  return new Promise((resolve, reject) => {
-    const sql = 'INSERT INTO utenti (nome, cognome, email, password) VALUES (?, ?, ?, ?);';
-    db.run(sql, [userParams.nome, userParams.cognome, userParams.email, userParams.psw], (err, row) => {
-      if (err) {
-        //console.log("ERR --> "+err);
-        reject(err);
-        return;
-      }
-      resolve();
-    });
-  });
-}
+module.exports = Dao;
