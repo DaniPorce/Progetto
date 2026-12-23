@@ -123,9 +123,8 @@ exports.userPostRequest = function(bodyParams){
 
 exports.comuneUpdateRequest = function(bodyParams){
   return new Promise((resolve, reject) => {
-    //sql da gestire tramite query parametrica
-    const sql = "UPDATE richieste SET stato='"+bodyParams.stato+"' WHERE film='"+bodyParams.film+"' AND regia='"+bodyParams.regia+"';";
-    db.run(sql, (err) => {
+    const sql = "UPDATE richieste SET stato=? WHERE film=? AND regia=?;";
+    db.run(sql, [bodyParams.stato, bodyParams.film, bodyParams.regia], (err) => {
       if (err) {
         //console.log("ERR --> "+err);
         reject(err);

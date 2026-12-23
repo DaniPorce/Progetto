@@ -42,7 +42,7 @@ passport.use(new LocalStrategy(
 ));
 
 app.use(session({
-    secret : "mySecretPhrase",
+    secret : process.env.SESSION_SECRET || require('crypto').randomBytes(32).toString('hex'),
     resave : false,
     saveUninitialized : false
 }))

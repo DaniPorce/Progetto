@@ -7,6 +7,7 @@ const LocalStrategy = require('passport-local').Strategy;
 const session = require('express-session')
 const { rejects } = require('assert');
 const exp = require('constants');
+const crypto = require('crypto');
 
 var app = express();
 const port = 3000;
@@ -42,7 +43,7 @@ passport.use(new LocalStrategy(
 ));
 
 app.use(session({
-    secret : "mySecretPhrase",
+    secret : process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
     resave : false,
     saveUninitialized : false
 }))
