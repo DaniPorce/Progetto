@@ -1,46 +1,13 @@
-# Movie Request Manager
+# Progetto
 
-Applicazione Node.js per la registrazione degli utenti, l'invio delle richieste di film e la gestione amministrativa.
+## Descrizione
 
-## Stack
+Questo repository ospita il progetto **Progetto**. Consulta i file e le directory presenti per conoscere struttura, configurazione e utilizzo.
 
-- Node.js 22 e Express
-- SQLite
-- Sessioni Express
-- bcrypt
-- Helmet
-- Docker
-- Node test runner e Supertest
+## Linguaggio principale
 
-## Avvio locale
+`JavaScript`
 
-```bash
-npm ci
-cp .env.example .env
-npm start
-```
+## Repository
 
-Variabili principali:
-
-- `PORT`: porta HTTP, default `3000`
-- `DB_PATH`: percorso del database SQLite
-- `SESSION_SECRET`: segreto delle sessioni; obbligatorio in produzione
-
-Il database viene inizializzato automaticamente. Le password esistenti in testo semplice vengono convertite al primo login riuscito.
-
-## Test
-
-```bash
-npm run check
-npm test
-```
-
-## Docker
-
-```bash
-docker build -t movie-request-manager .
-docker run --rm -p 3000:3000 \
-  -e SESSION_SECRET="$(openssl rand -hex 32)" \
-  -v movie-request-data:/app/data \
-  movie-request-manager
-```
+- [GitHub](https://github.com/DaniPorce/Progetto)
