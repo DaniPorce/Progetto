@@ -34,7 +34,7 @@ Il server accetta una sola richiesta per coppia città/via nel database (nell'in
 
 ## Tutorial: amministratore
 
-L'app non crea un amministratore predefinito. Dopo il primo avvio, crea una riga nella tabella `admin` del database con un nome e un ID numerico scelti da te; il login amministratore usa il nome e quell'ID come credenziali. Non riutilizzare ID dimostrativi in un'installazione esposta su Internet.
+L'app non crea un amministratore predefinito. Dopo il primo avvio, crea una riga nella tabella `admin` del database con un nome e un ID numerico scelti da te. Per esempio, apri il database con SQLite e inserisci `INSERT INTO admin (nome, id) VALUES ('<nome-scelto>', <id-numerico-scelto>);`, sostituendo entrambi i segnaposto. Il login amministratore usa quel nome e quell'ID come credenziali: mantieni l'ID privato e non riutilizzare valori dimostrativi in un'installazione esposta su Internet.
 
 Dopo l'accesso, visualizza le richieste e aggiorna lo stato a **Pendente**, **Soddisfatta** o **Rifiutata**.
 
